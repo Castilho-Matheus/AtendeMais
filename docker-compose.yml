@@ -18,6 +18,9 @@ services:
     build: ./apps/api
     environment:
       API_PORT: "3333"
+      # Sem JWT_SECRET no ambiente, vale o padrão de desenvolvimento
+      # abaixo — troque em produção.
+      JWT_SECRET: ${JWT_SECRET:-segredo-dev-compose-troque-em-producao}
       DATABASE_URL: postgresql://${POSTGRES_USER:-atende}:${POSTGRES_PASSWORD:-atende}@db:5432/${POSTGRES_DB:-atende_mais}
     ports:
       - "3333:3333"

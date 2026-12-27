@@ -1,6 +1,7 @@
 import { PrismaClient } from "@prisma/client";
 import { z } from "zod";
 import { buildApp } from "./app.js";
+import { PrismaTicketRepository } from "./prisma-tickets.js";
 import { PrismaUserRepository } from "./prisma-users.js";
 
 const env = z
@@ -20,6 +21,7 @@ if (!env.JWT_SECRET) {
 const prisma = new PrismaClient();
 const app = buildApp({
   users: new PrismaUserRepository(prisma),
+  tickets: new PrismaTicketRepository(prisma),
   jwtSecret: env.JWT_SECRET,
 });
 

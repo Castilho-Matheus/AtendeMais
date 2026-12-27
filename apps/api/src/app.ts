@@ -1,6 +1,8 @@
 import Fastify from "fastify";
 import { z } from "zod";
 import { registerAuthRoutes } from "./auth.js";
+import { registerTicketRoutes } from "./ticket-routes.js";
+import { InMemoryTicketRepository, type TicketRepository } from "./tickets.js";
 import { InMemoryUserRepository, type UserRepository } from "./users.js";
 
 const healthResponse = z.object({
@@ -10,6 +12,7 @@ const healthResponse = z.object({
 
 export interface BuildAppOptions {
   users?: UserRepository;
+  tickets?: TicketRepository;
   jwtSecret?: string;
 }
 
@@ -29,9 +32,13 @@ export function buildApp(options: BuildAppOptions = {}) {
 
   // Sem repositório injetado (testes de rota simples), usa o fake em
   // memória. O servidor de produção injeta o repositório Prisma.
-  registerAuthRoutes(app, {
-    users: options.users ?? new InMemoryUserRepository(),
-    jwtSecret: options.jwtSecret ?? process.env.JWT_SECRET ?? JWT_SECRET_DEV,
+  const users = options.users ?? new InMemoryUserRepository();
+  const jwtSecret = options.jwtSecret ?? process.env.JWT_SECRET ?? JWT_SECRET_DEV;
+  registerAuthRoutes(app, { users, jwtSecret });
+  registerTicketRoutes(app, {
+    tickets: options.tickets ?? new InMemoryTicketRepository(),
+    users,
+    jwtSecret,
   });
 
   return app;

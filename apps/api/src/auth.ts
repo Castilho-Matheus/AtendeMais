@@ -29,6 +29,29 @@ function usuarioPublico(usuario: User) {
   };
 }
 
+
+/**
+ * Resolve o usuário logado a partir do cookie JWT, ou null se o cookie
+ * estiver ausente/inválido ou o usuário não existir mais. Usado pelo
+ * /auth/me e pelas rotas autenticadas (ex.: /tickets).
+ */
+export async function usuarioAutenticado(
+  cookies: Record<string, string | undefined>,
+  users: UserRepository,
+  jwtSecret: string,
+): Promise<User | null> {
+  const token = cookies[COOKIE_NOME];
+  if (!token) return null;
+  let userId: string | undefined;
+  try {
+    const { payload } = await jwtVerify(token, new TextEncoder().encode(jwtSecret));
+    userId = payload.sub;
+  } catch {
+    return null;
+  }
+  return userId ? users.buscarPorId(userId) : null;
+}
+
 export interface AuthOptions {
   users: UserRepository;
   jwtSecret: string;
@@ -120,18 +143,7 @@ export function registerAuthRoutes(
   });
 
   app.get("/auth/me", async (request, reply) => {
-    const token = request.cookies[COOKIE_NOME];
-    if (!token) {
-      return reply.status(401).send({ erro: "Não autenticado" });
-    }
-    let userId: string | undefined;
-    try {
-      const { payload } = await jwtVerify(token, chave);
-      userId = payload.sub;
-    } catch {
-      return reply.status(401).send({ erro: "Não autenticado" });
-    }
-    const usuario = userId ? await users.buscarPorId(userId) : null;
+    const usuario = await usuarioAutenticado(request.cookies, users, jwtSecret);
     if (!usuario) {
       return reply.status(401).send({ erro: "Não autenticado" });
     }

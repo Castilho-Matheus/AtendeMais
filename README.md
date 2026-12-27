@@ -4,8 +4,8 @@ Sistema de chamados de suporte de TI para uma escola ou pequena empresa:
 abertura, acompanhamento e resolução de chamados com papéis de solicitante,
 técnico e administrador.
 
-> Status: **em construção** — sessão 2 (schema + autenticação). O CRUD de
-> chamados entra na sessão 3.
+> Status: **em construção** — sessão 3 (CRUD de chamados na API).
+> Comentários/histórico e as telas do front entram nas próximas sessões.
 
 ## Stack
 
@@ -40,13 +40,14 @@ desenvolvimento e avisa no log; em produção, defina `JWT_SECRET` no ambiente.
 
 ## Banco de dados
 
-- Schema em `apps/api/prisma/schema.prisma` (modelo `User` com papel
-  `SOLICITANTE`/`TECNICO`/`ADMIN`), migrations versionadas em
+- Schema em `apps/api/prisma/schema.prisma` (modelos `User`, com papel
+  `SOLICITANTE`/`TECNICO`/`ADMIN`, e `Ticket`), migrations versionadas em
   `apps/api/prisma/migrations/`.
 - `npm run db:migrate` cria uma migration nova em desenvolvimento;
   `npm run db:deploy` aplica as pendentes (é o que o container da API roda
   ao iniciar).
-- `npm run db:seed` cria os usuários de demonstração abaixo (idempotente).
+- `npm run db:seed` cria os usuários de demonstração abaixo e 3 chamados
+  de exemplo ligados a eles (idempotente).
 
 ### Usuários de demonstração (seed)
 
@@ -72,10 +73,27 @@ A senha é guardada com hash Argon2 e a sessão é um JWT em cookie
 inválido devolve 400 com os campos que falharam. Papéis TECNICO/ADMIN não
 são auto-atribuíveis no cadastro — só via seed/administração.
 
+## Chamados
+
+Todas as rotas exigem login (cookie JWT); sem cookie, 401.
+
+| Rota | Descrição |
+|---|---|
+| `POST /tickets` | Abre chamado (qualquer papel); solicitante = usuário logado, status inicial `ABERTO`; 201 |
+| `GET /tickets` | Lista com filtros `status`, `prioridade`, `busca` (titulo/descricao) e paginação `pagina`/`limite` (máx. 100) |
+| `GET /tickets/:id` | Detalhe do chamado |
+| `PATCH /tickets/:id` | TECNICO/ADMIN alteram `status`, `prioridade` e `tecnicoId` |
+
+Visibilidade por papel: SOLICITANTE só vê os próprios chamados — detalhe
+de chamado alheio devolve 404, sem vazar que ele existe; TECNICO e ADMIN
+veem todos. SOLICITANTE não altera chamado (403 no PATCH). Ao resolver,
+`resolvidoEm` é preenchido; ao reabrir, é limpo. `tecnicoId` precisa ser
+um usuário TECNICO ou ADMIN (ou `null` para desatribuir).
+
 ## Estrutura
 
 ```
-apps/api/   API Fastify (/health + /auth/*), Prisma, testes Vitest
+apps/api/   API Fastify (/health + /auth/* + /tickets), Prisma, testes Vitest
 apps/web/   Front React/Vite mostrando o status da API
 docker-compose.yml   PostgreSQL + API + web
 ```
@@ -84,5 +102,5 @@ docker-compose.yml   PostgreSQL + API + web
 
 1. ~~Esqueleto do monorepo~~
 2. ~~Schema, migrations, seed e autenticação (JWT em cookie httpOnly, Argon2)~~
-3. CRUD de chamados com testes
+3. ~~CRUD de chamados com testes~~
 4. Front completo, dashboard, CI e deploy público

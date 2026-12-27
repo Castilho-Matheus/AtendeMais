@@ -20,4 +20,40 @@ model User {
   senhaHash String
   papel     Papel    @default(SOLICITANTE)
   criadoEm  DateTime @default(now())
+
+  ticketsSolicitados Ticket[] @relation("TicketsSolicitante")
+  ticketsAtribuidos  Ticket[] @relation("TicketsTecnico")
+}
+
+enum Prioridade {
+  BAIXA
+  MEDIA
+  ALTA
+}
+
+enum StatusTicket {
+  ABERTO
+  EM_ATENDIMENTO
+  AGUARDANDO
+  RESOLVIDO
+}
+
+model Ticket {
+  id            String       @id @default(cuid())
+  titulo        String
+  descricao     String
+  categoria     String
+  prioridade    Prioridade   @default(MEDIA)
+  status        StatusTicket @default(ABERTO)
+  solicitanteId String
+  solicitante   User         @relation("TicketsSolicitante", fields: [solicitanteId], references: [id])
+  tecnicoId     String?
+  tecnico       User?        @relation("TicketsTecnico", fields: [tecnicoId], references: [id])
+  criadoEm      DateTime     @default(now())
+  atualizadoEm  DateTime     @updatedAt
+  resolvidoEm   DateTime?
+
+  @@index([solicitanteId])
+  @@index([tecnicoId])
+  @@index([status])
 }

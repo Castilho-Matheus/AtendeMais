@@ -1,4 +1,8 @@
 import { randomUUID } from "node:crypto";
+import type {
+  InMemoryHistoricoRepository,
+  NovoEventoTicket,
+} from "./comentarios.js";
 
 export type Prioridade = "BAIXA" | "MEDIA" | "ALTA";
 export type StatusTicket =
@@ -61,11 +65,31 @@ export interface TicketRepository {
   listar(filtro: FiltroTickets): Promise<PaginaTickets>;
   buscarPorId(id: string): Promise<Ticket | null>;
   atualizar(id: string, dados: AtualizacaoTicket): Promise<Ticket>;
+  /**
+   * Atualiza o chamado e grava os eventos de histórico na MESMA
+   * operação (transação no Prisma): ou os dois acontecem, ou nenhum.
+   * É o caminho do PATCH; `atualizar` puro fica para usos sem auditoria.
+   */
+  atualizarComEventos(
+    id: string,
+    dados: AtualizacaoTicket,
+    eventos: NovoEventoTicket[],
+  ): Promise<Ticket>;
 }
 
 /** Fake em memória para testes (sem banco). */
 export class InMemoryTicketRepository implements TicketRepository {
   private tickets: Ticket[] = [];
+  private historico: InMemoryHistoricoRepository | null = null;
+
+  /**
+   * Liga o fake de histórico onde os eventos do PATCH serão gravados.
+   * O buildApp faz essa ligação com a mesma instância que as rotas de
+   * comentários/eventos leem; sem ela, atualizarComEventos só atualiza.
+   */
+  vincularHistorico(historico: InMemoryHistoricoRepository): void {
+    this.historico = historico;
+  }
 
   async criar(dados: NovoTicket): Promise<Ticket> {
     const agora = new Date();
@@ -116,6 +140,16 @@ export class InMemoryTicketRepository implements TicketRepository {
     const ticket = this.tickets.find((t) => t.id === id);
     if (!ticket) throw new Error(`Ticket não encontrado: ${id}`);
     Object.assign(ticket, dados, { atualizadoEm: new Date() });
+    return ticket;
+  }
+
+  async atualizarComEventos(
+    id: string,
+    dados: AtualizacaoTicket,
+    eventos: NovoEventoTicket[],
+  ): Promise<Ticket> {
+    const ticket = await this.atualizar(id, dados);
+    this.historico?.registrarEventos(eventos);
     return ticket;
   }
 }

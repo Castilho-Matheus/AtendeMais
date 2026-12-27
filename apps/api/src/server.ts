@@ -1,6 +1,7 @@
 import { PrismaClient } from "@prisma/client";
 import { z } from "zod";
 import { buildApp } from "./app.js";
+import { PrismaHistoricoRepository } from "./prisma-comentarios.js";
 import { PrismaTicketRepository } from "./prisma-tickets.js";
 import { PrismaUserRepository } from "./prisma-users.js";
 
@@ -22,6 +23,7 @@ const prisma = new PrismaClient();
 const app = buildApp({
   users: new PrismaUserRepository(prisma),
   tickets: new PrismaTicketRepository(prisma),
+  historico: new PrismaHistoricoRepository(prisma),
   jwtSecret: env.JWT_SECRET,
 });
 

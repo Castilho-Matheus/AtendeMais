@@ -1,4 +1,5 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
+import type { NovoEventoTicket } from "./comentarios.js";
 import type {
   AtualizacaoTicket,
   FiltroTickets,
@@ -50,5 +51,20 @@ export class PrismaTicketRepository implements TicketRepository {
 
   async atualizar(id: string, dados: AtualizacaoTicket): Promise<Ticket> {
     return this.prisma.ticket.update({ where: { id }, data: dados });
+  }
+
+  async atualizarComEventos(
+    id: string,
+    dados: AtualizacaoTicket,
+    eventos: NovoEventoTicket[],
+  ): Promise<Ticket> {
+    // Transação: chamado atualizado e histórico gravado juntos, ou nada.
+    return this.prisma.$transaction(async (tx) => {
+      const ticket = await tx.ticket.update({ where: { id }, data: dados });
+      if (eventos.length > 0) {
+        await tx.ticketEvent.createMany({ data: eventos });
+      }
+      return ticket;
+    });
   }
 }

@@ -1,45 +1,78 @@
-import { useEffect, useState } from "react";
+import type { ReactNode } from "react";
+import { Navigate, Outlet, Route, Routes, useNavigate } from "react-router-dom";
+import type { Papel, Usuario } from "./api";
+import { Chamados } from "./pages/Chamados";
+import { Login } from "./pages/Login";
+import { useLogout, useMe } from "./queries";
 
-type EstadoApi =
-  | { tipo: "carregando" }
-  | { tipo: "ok"; service: string }
-  | { tipo: "erro"; mensagem: string };
+const ROTULOS_PAPEL: Record<Papel, string> = {
+  SOLICITANTE: "Solicitante",
+  TECNICO: "Técnico",
+  ADMIN: "Administrador",
+};
 
-export function App() {
-  const [estado, setEstado] = useState<EstadoApi>({ tipo: "carregando" });
+function Layout({ usuario }: { usuario: Usuario }) {
+  const navigate = useNavigate();
+  const sair = useLogout();
 
-  useEffect(() => {
-    let ativo = true;
-    fetch("/api/health")
-      .then(async (resposta) => {
-        if (!resposta.ok) throw new Error(`HTTP ${resposta.status}`);
-        return resposta.json() as Promise<{ status: string; service: string }>;
-      })
-      .then((dados) => {
-        if (ativo) setEstado({ tipo: "ok", service: dados.service });
-      })
-      .catch((erro: unknown) => {
-        if (ativo) {
-          setEstado({
-            tipo: "erro",
-            mensagem: erro instanceof Error ? erro.message : "erro desconhecido",
-          });
-        }
-      });
-    return () => {
-      ativo = false;
-    };
-  }, []);
+  async function aoSair() {
+    try {
+      await sair.mutateAsync();
+    } catch {
+      // Mesmo se a API falhar, volta ao login; uma nova tentativa de acesso
+      // revalida a sessão via /auth/me.
+    } finally {
+      navigate("/login", { replace: true });
+    }
+  }
 
   return (
-    <main style={{ fontFamily: "system-ui, sans-serif", padding: "2rem" }}>
-      <h1>Atende+</h1>
-      <p>Sistema de chamados de suporte de TI — em construção.</p>
-      {estado.tipo === "carregando" && <p>Verificando a API…</p>}
-      {estado.tipo === "ok" && <p>API no ar: {estado.service} ✅</p>}
-      {estado.tipo === "erro" && (
-        <p>API indisponível ({estado.mensagem}). Ela está rodando na porta 3333?</p>
-      )}
-    </main>
+    <div className="layout">
+      <header className="topo">
+        <span className="marca">Atende+</span>
+        <div className="usuario-topo">
+          <span>
+            {usuario.nome} · {ROTULOS_PAPEL[usuario.papel]}
+          </span>
+          <button type="button" onClick={() => void aoSair()} disabled={sair.isPending}>
+            {sair.isPending ? "Saindo…" : "Sair"}
+          </button>
+        </div>
+      </header>
+      <main className="conteudo">
+        <Outlet />
+      </main>
+    </div>
+  );
+}
+
+/** Guarda de rota: sem sessão vai para /login; enquanto /auth/me carrega, espera. */
+function RotaProtegida({ children }: { children?: ReactNode }) {
+  const { data: usuario, isPending } = useMe();
+
+  if (isPending) {
+    return (
+      <main className="pagina-centralizada">
+        <p>Carregando…</p>
+      </main>
+    );
+  }
+
+  if (!usuario) {
+    return <Navigate to="/login" replace />;
+  }
+
+  return children ?? <Layout usuario={usuario} />;
+}
+
+export function App() {
+  return (
+    <Routes>
+      <Route path="/login" element={<Login />} />
+      <Route element={<RotaProtegida />}>
+        <Route index element={<Chamados />} />
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   );
 }

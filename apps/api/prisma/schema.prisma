@@ -21,8 +21,10 @@ model User {
   papel     Papel    @default(SOLICITANTE)
   criadoEm  DateTime @default(now())
 
-  ticketsSolicitados Ticket[] @relation("TicketsSolicitante")
-  ticketsAtribuidos  Ticket[] @relation("TicketsTecnico")
+  ticketsSolicitados Ticket[]        @relation("TicketsSolicitante")
+  ticketsAtribuidos  Ticket[]        @relation("TicketsTecnico")
+  comentarios        TicketComment[] @relation("ComentariosAutor")
+  eventos            TicketEvent[]   @relation("EventosAtor")
 }
 
 enum Prioridade {
@@ -53,7 +55,40 @@ model Ticket {
   atualizadoEm  DateTime     @updatedAt
   resolvidoEm   DateTime?
 
+  comentarios TicketComment[] @relation("ComentariosTicket")
+  eventos     TicketEvent[]   @relation("EventosTicket")
+
   @@index([solicitanteId])
   @@index([tecnicoId])
   @@index([status])
+}
+
+/// Comentário de um usuário (qualquer papel) num chamado.
+model TicketComment {
+  id       String   @id @default(cuid())
+  ticketId String
+  ticket   Ticket   @relation("ComentariosTicket", fields: [ticketId], references: [id])
+  autorId  String
+  autor    User     @relation("ComentariosAutor", fields: [autorId], references: [id])
+  texto    String
+  criadoEm DateTime @default(now())
+
+  @@index([ticketId])
+}
+
+/// Registro de auditoria: um campo do chamado alterado via PATCH.
+/// valorAntigo/valorNovo guardam o valor como texto (null quando o campo
+/// estava vazio, ex.: tecnicoId antes da primeira atribuição).
+model TicketEvent {
+  id          String   @id @default(cuid())
+  ticketId    String
+  ticket      Ticket   @relation("EventosTicket", fields: [ticketId], references: [id])
+  atorId      String
+  ator        User     @relation("EventosAtor", fields: [atorId], references: [id])
+  campo       String
+  valorAntigo String?
+  valorNovo   String?
+  criadoEm    DateTime @default(now())
+
+  @@index([ticketId])
 }

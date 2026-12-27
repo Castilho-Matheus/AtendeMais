@@ -1,6 +1,10 @@
 import Fastify from "fastify";
 import { z } from "zod";
 import { registerAuthRoutes } from "./auth.js";
+import {
+  InMemoryHistoricoRepository,
+  type HistoricoRepository,
+} from "./comentarios.js";
 import { registerTicketRoutes } from "./ticket-routes.js";
 import { InMemoryTicketRepository, type TicketRepository } from "./tickets.js";
 import { InMemoryUserRepository, type UserRepository } from "./users.js";
@@ -13,6 +17,7 @@ const healthResponse = z.object({
 export interface BuildAppOptions {
   users?: UserRepository;
   tickets?: TicketRepository;
+  historico?: HistoricoRepository;
   jwtSecret?: string;
 }
 
@@ -33,13 +38,19 @@ export function buildApp(options: BuildAppOptions = {}) {
   // Sem repositório injetado (testes de rota simples), usa o fake em
   // memória. O servidor de produção injeta o repositório Prisma.
   const users = options.users ?? new InMemoryUserRepository();
+  const historico = options.historico ?? new InMemoryHistoricoRepository();
+  const tickets = options.tickets ?? new InMemoryTicketRepository();
+  // Com os fakes, os eventos gravados pelo PATCH precisam cair na mesma
+  // instância de histórico que as rotas leem (no Prisma é a transação).
+  if (
+    tickets instanceof InMemoryTicketRepository &&
+    historico instanceof InMemoryHistoricoRepository
+  ) {
+    tickets.vincularHistorico(historico);
+  }
   const jwtSecret = options.jwtSecret ?? process.env.JWT_SECRET ?? JWT_SECRET_DEV;
   registerAuthRoutes(app, { users, jwtSecret });
-  registerTicketRoutes(app, {
-    tickets: options.tickets ?? new InMemoryTicketRepository(),
-    users,
-    jwtSecret,
-  });
+  registerTicketRoutes(app, { tickets, historico, users, jwtSecret });
 
   return app;
 }

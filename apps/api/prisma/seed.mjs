@@ -74,6 +74,72 @@ try {
     });
     console.log(`seed: chamado ${chamado.id} (${chamado.status})`);
   }
+
+  // Comentários de exemplo, também com IDs fixos (upsert idempotente).
+  const comentarios = [
+    {
+      id: "seed-comentario-impressora-1",
+      ticketId: "seed-ticket-impressora",
+      autorId: solicitante.id,
+      texto: "Acontece com qualquer documento, inclusive a página de teste.",
+    },
+    {
+      id: "seed-comentario-senha-1",
+      ticketId: "seed-ticket-senha",
+      autorId: tecnico.id,
+      texto: "Estou redefinindo sua senha e já te passo a provisória.",
+    },
+    {
+      id: "seed-comentario-projetor-1",
+      ticketId: "seed-ticket-projetor",
+      autorId: tecnico.id,
+      texto: "Era a lâmpada: troquei e a imagem voltou. Pode testar.",
+    },
+  ];
+  for (const comentario of comentarios) {
+    await prisma.ticketComment.upsert({
+      where: { id: comentario.id },
+      update: comentario,
+      create: comentario,
+    });
+    console.log(`seed: comentário ${comentario.id}`);
+  }
+
+  // Histórico coerente com o estado dos chamados de exemplo acima.
+  const eventos = [
+    {
+      id: "seed-evento-senha-tecnico",
+      ticketId: "seed-ticket-senha",
+      atorId: tecnico.id,
+      campo: "tecnicoId",
+      valorAntigo: null,
+      valorNovo: tecnico.id,
+    },
+    {
+      id: "seed-evento-senha-status",
+      ticketId: "seed-ticket-senha",
+      atorId: tecnico.id,
+      campo: "status",
+      valorAntigo: "ABERTO",
+      valorNovo: "EM_ATENDIMENTO",
+    },
+    {
+      id: "seed-evento-projetor-status",
+      ticketId: "seed-ticket-projetor",
+      atorId: tecnico.id,
+      campo: "status",
+      valorAntigo: "EM_ATENDIMENTO",
+      valorNovo: "RESOLVIDO",
+    },
+  ];
+  for (const evento of eventos) {
+    await prisma.ticketEvent.upsert({
+      where: { id: evento.id },
+      update: evento,
+      create: evento,
+    });
+    console.log(`seed: evento ${evento.id} (${evento.campo})`);
+  }
 } finally {
   await prisma.$disconnect();
 }

@@ -1,18 +1,9 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import type { StatusTicket } from "../api";
 import { useTickets } from "../queries";
 
-const ROTULOS_STATUS: Record<StatusTicket, string> = {
-  ABERTO: "Aberto",
-  EM_ATENDIMENTO: "Em atendimento",
-  AGUARDANDO: "Aguardando",
-  RESOLVIDO: "Resolvido",
-};
-
-const formatoData = new Intl.DateTimeFormat("pt-BR", {
-  dateStyle: "short",
-  timeStyle: "short",
-});
+import { ROTULOS_STATUS, formatarData } from "../rotulos";
 
 export function Chamados() {
   const [status, setStatus] = useState<StatusTicket | "">("");
@@ -22,6 +13,9 @@ export function Chamados() {
     <section>
       <div className="cabecalho-lista">
         <h2>Chamados</h2>
+        <Link className="botao-novo" to="/chamados/novo">
+          Novo chamado
+        </Link>
         <label className="filtro-status">
           Status
           <select
@@ -66,13 +60,17 @@ export function Chamados() {
                 <th scope="col">Categoria</th>
                 <th scope="col">Prioridade</th>
                 <th scope="col">Status</th>
+                <th scope="col">Solicitante</th>
+                <th scope="col">Técnico</th>
                 <th scope="col">Criado em</th>
               </tr>
             </thead>
             <tbody>
               {data.tickets.map((ticket) => (
                 <tr key={ticket.id}>
-                  <td>{ticket.titulo}</td>
+                  <td>
+                    <Link to={`/chamados/${ticket.id}`}>{ticket.titulo}</Link>
+                  </td>
                   <td>{ticket.categoria}</td>
                   <td>{ticket.prioridade}</td>
                   <td>
@@ -80,7 +78,9 @@ export function Chamados() {
                       {ROTULOS_STATUS[ticket.status]}
                     </span>
                   </td>
-                  <td>{formatoData.format(new Date(ticket.criadoEm))}</td>
+                  <td>{ticket.solicitante.nome}</td>
+                  <td>{ticket.tecnico?.nome ?? "Não atribuído"}</td>
+                  <td>{formatarData(ticket.criadoEm)}</td>
                 </tr>
               ))}
             </tbody>

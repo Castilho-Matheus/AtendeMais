@@ -248,3 +248,154 @@ select:focus {
 .estado-erro p {
   margin-top: 0;
 }
+
+/* Detalhe e abertura de chamado */
+textarea {
+  font: inherit;
+  border: 1px solid var(--borda);
+  border-radius: 6px;
+  background: var(--superficie);
+  color: var(--texto);
+  padding: 0.5rem 0.65rem;
+  resize: vertical;
+}
+
+textarea:focus {
+  outline: 2px solid var(--destaque);
+  outline-offset: 1px;
+}
+
+.botao-novo {
+  background: var(--destaque);
+  border: 1px solid var(--destaque);
+  border-radius: 6px;
+  color: #fff;
+  font-weight: 600;
+  padding: 0.45rem 0.9rem;
+  text-decoration: none;
+}
+
+.botao-novo:hover {
+  background: var(--destaque-escuro);
+}
+
+.cabecalho-detalhe {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.cabecalho-detalhe h2 {
+  margin: 0;
+}
+
+.descricao-ticket {
+  white-space: pre-wrap;
+}
+
+.meta-ticket {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.8rem 1.5rem;
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  padding: 1rem 1.2rem;
+  margin: 1rem 0;
+}
+
+.meta-ticket dt {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--texto-suave);
+}
+
+.meta-ticket dd {
+  margin: 0.2rem 0 0;
+  overflow-wrap: anywhere;
+}
+
+.controles-ticket {
+  display: flex;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+  margin: 1rem 0;
+}
+
+.controles-ticket label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.bloco-detalhe {
+  margin-top: 2rem;
+}
+
+.lista-comentarios,
+.lista-eventos {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.lista-comentarios li {
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  padding: 0.8rem 1rem;
+}
+
+.lista-comentarios p {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.meta-comentario {
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+  margin-bottom: 0.35rem !important;
+}
+
+.lista-eventos li {
+  color: var(--texto-suave);
+  font-size: 0.92rem;
+}
+
+.form-comentario,
+.form-chamado {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  max-width: 36rem;
+}
+
+.form-comentario label,
+.form-chamado label {
+  font-weight: 600;
+  font-size: 0.9rem;
+  margin-top: 0.6rem;
+}
+
+.form-comentario button[type="submit"],
+.form-chamado button[type="submit"] {
+  align-self: flex-start;
+  margin-top: 0.8rem;
+  background: var(--destaque);
+  border-color: var(--destaque);
+  color: #fff;
+  font-weight: 600;
+  padding: 0.55rem 1.1rem;
+}
+
+.form-comentario button[type="submit"]:hover:not(:disabled),
+.form-chamado button[type="submit"]:hover:not(:disabled) {
+  background: var(--destaque-escuro);
+}

@@ -10,6 +10,12 @@ export interface Usuario {
 
 export type StatusTicket = "ABERTO" | "EM_ATENDIMENTO" | "AGUARDANDO" | "RESOLVIDO";
 
+export interface UsuarioResumoTicket {
+  id: string;
+  nome: string;
+  papel: Papel;
+}
+
 export interface Ticket {
   id: string;
   titulo: string;
@@ -18,7 +24,9 @@ export interface Ticket {
   prioridade: string;
   status: StatusTicket;
   solicitanteId: string;
+  solicitante: UsuarioResumoTicket;
   tecnicoId: string | null;
+  tecnico: UsuarioResumoTicket | null;
   criadoEm: string;
   atualizadoEm: string;
   resolvidoEm: string | null;
@@ -103,4 +111,91 @@ export function listarTickets(status?: StatusTicket): Promise<ListaTickets> {
   const params = new URLSearchParams({ pagina: "1", limite: "50" });
   if (status) params.set("status", status);
   return requisitar(`/tickets?${params.toString()}`);
+}
+
+export type PrioridadeTicket = "BAIXA" | "MEDIA" | "ALTA";
+
+export interface AutorResumo {
+  nome: string;
+  papel: Papel;
+}
+
+export interface Comentario {
+  id: string;
+  ticketId: string;
+  autorId: string;
+  autor: AutorResumo | null;
+  texto: string;
+  criadoEm: string;
+}
+
+export interface EventoTicket {
+  id: string;
+  ticketId: string;
+  atorId: string;
+  ator: AutorResumo | null;
+  campo: string;
+  valorAntigo: string | null;
+  valorNovo: string | null;
+  criadoEm: string;
+}
+
+export interface NovoTicket {
+  titulo: string;
+  descricao: string;
+  categoria: string;
+  prioridade: PrioridadeTicket;
+}
+
+export interface AtualizacaoTicket {
+  status?: StatusTicket;
+  prioridade?: PrioridadeTicket;
+}
+
+export async function buscarTicket(id: string): Promise<Ticket> {
+  const { ticket } = await requisitar<{ ticket: Ticket }>(
+    `/tickets/${encodeURIComponent(id)}`,
+  );
+  return ticket;
+}
+
+export async function criarTicket(dados: NovoTicket): Promise<Ticket> {
+  const { ticket } = await requisitar<{ ticket: Ticket }>("/tickets", {
+    method: "POST",
+    body: JSON.stringify(dados),
+  });
+  return ticket;
+}
+
+export async function atualizarTicket(
+  id: string,
+  dados: AtualizacaoTicket,
+): Promise<Ticket> {
+  const { ticket } = await requisitar<{ ticket: Ticket }>(
+    `/tickets/${encodeURIComponent(id)}`,
+    { method: "PATCH", body: JSON.stringify(dados) },
+  );
+  return ticket;
+}
+
+export async function listarComentarios(id: string): Promise<Comentario[]> {
+  const { comentarios } = await requisitar<{ comentarios: Comentario[] }>(
+    `/tickets/${encodeURIComponent(id)}/comments`,
+  );
+  return comentarios;
+}
+
+export async function comentar(id: string, texto: string): Promise<Comentario> {
+  const { comentario } = await requisitar<{ comentario: Comentario }>(
+    `/tickets/${encodeURIComponent(id)}/comments`,
+    { method: "POST", body: JSON.stringify({ texto }) },
+  );
+  return comentario;
+}
+
+export async function listarEventos(id: string): Promise<EventoTicket[]> {
+  const { eventos } = await requisitar<{ eventos: EventoTicket[] }>(
+    `/tickets/${encodeURIComponent(id)}/events`,
+  );
+  return eventos;
 }

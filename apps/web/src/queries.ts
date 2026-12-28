@@ -1,5 +1,19 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { buscarMe, listarTickets, login, logout, type StatusTicket } from "./api";
+import {
+  atualizarTicket,
+  buscarMe,
+  buscarTicket,
+  comentar,
+  criarTicket,
+  listarComentarios,
+  listarEventos,
+  listarTickets,
+  login,
+  logout,
+  type AtualizacaoTicket,
+  type NovoTicket,
+  type StatusTicket,
+} from "./api";
 
 export const chaveMe = ["me"] as const;
 
@@ -39,6 +53,62 @@ export function useLogout() {
       // /login. clear() em vez de invalidateQueries(): invalidar refaria as
       // queries ativas já sem sessão (401 e flash de erro na lista).
       queryClient.clear();
+    },
+  });
+}
+
+export function useTicket(id: string) {
+  return useQuery({
+    queryKey: ["ticket", id],
+    queryFn: () => buscarTicket(id),
+    retry: false,
+  });
+}
+
+export function useComentarios(id: string) {
+  return useQuery({
+    queryKey: ["ticket", id, "comentarios"],
+    queryFn: () => listarComentarios(id),
+    retry: false,
+  });
+}
+
+export function useEventos(id: string) {
+  return useQuery({
+    queryKey: ["ticket", id, "eventos"],
+    queryFn: () => listarEventos(id),
+    retry: false,
+  });
+}
+
+export function useComentar(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (texto: string) => comentar(id, texto),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["ticket", id, "comentarios"] });
+    },
+  });
+}
+
+export function useAtualizarTicket(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (dados: AtualizacaoTicket) => atualizarTicket(id, dados),
+    onSuccess: (ticket) => {
+      queryClient.setQueryData(["ticket", id], ticket);
+      void queryClient.invalidateQueries({ queryKey: ["ticket", id, "eventos"] });
+      void queryClient.invalidateQueries({ queryKey: ["tickets"] });
+    },
+  });
+}
+
+export function useCriarTicket() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (dados: NovoTicket) => criarTicket(dados),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["tickets"] });
     },
   });
 }

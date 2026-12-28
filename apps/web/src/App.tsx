@@ -1,15 +1,13 @@
 import type { ReactNode } from "react";
 import { Navigate, Outlet, Route, Routes, useNavigate } from "react-router-dom";
-import type { Papel, Usuario } from "./api";
+import type { Usuario } from "./api";
 import { Chamados } from "./pages/Chamados";
+import { DetalheChamado } from "./pages/DetalheChamado";
+import { NovoChamado } from "./pages/NovoChamado";
 import { Login } from "./pages/Login";
 import { useLogout, useMe } from "./queries";
+import { ROTULOS_PAPEL } from "./rotulos";
 
-const ROTULOS_PAPEL: Record<Papel, string> = {
-  SOLICITANTE: "Solicitante",
-  TECNICO: "Técnico",
-  ADMIN: "Administrador",
-};
 
 function Layout({ usuario }: { usuario: Usuario }) {
   const navigate = useNavigate();
@@ -71,6 +69,8 @@ export function App() {
       <Route path="/login" element={<Login />} />
       <Route element={<RotaProtegida />}>
         <Route index element={<Chamados />} />
+        <Route path="chamados/novo" element={<NovoChamado />} />
+        <Route path="chamados/:id" element={<DetalheChamado />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

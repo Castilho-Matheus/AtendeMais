@@ -42,11 +42,12 @@ export function buildApp(options: BuildAppOptions = {}) {
   const tickets = options.tickets ?? new InMemoryTicketRepository();
   // Com os fakes, os eventos gravados pelo PATCH precisam cair na mesma
   // instância de histórico que as rotas leem (no Prisma é a transação).
-  if (
-    tickets instanceof InMemoryTicketRepository &&
-    historico instanceof InMemoryHistoricoRepository
-  ) {
-    tickets.vincularHistorico(historico);
+  if (tickets instanceof InMemoryTicketRepository) {
+    // O fake resolve os nomes de solicitante/técnico pelos usuários.
+    tickets.vincularUsuarios(users);
+    if (historico instanceof InMemoryHistoricoRepository) {
+      tickets.vincularHistorico(historico);
+    }
   }
   const jwtSecret = options.jwtSecret ?? process.env.JWT_SECRET ?? JWT_SECRET_DEV;
   registerAuthRoutes(app, { users, jwtSecret });

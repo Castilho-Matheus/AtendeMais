@@ -3,6 +3,14 @@ import type {
   InMemoryHistoricoRepository,
   NovoEventoTicket,
 } from "./comentarios.js";
+import type { Papel, UserRepository } from "./users.js";
+
+/** Resumo de usuário embutido no chamado, para a tela mostrar o nome. */
+export interface UsuarioResumoTicket {
+  id: string;
+  nome: string;
+  papel: Papel;
+}
 
 export type Prioridade = "BAIXA" | "MEDIA" | "ALTA";
 export type StatusTicket =
@@ -19,7 +27,9 @@ export interface Ticket {
   prioridade: Prioridade;
   status: StatusTicket;
   solicitanteId: string;
+  solicitante: UsuarioResumoTicket;
   tecnicoId: string | null;
+  tecnico: UsuarioResumoTicket | null;
   criadoEm: Date;
   atualizadoEm: Date;
   resolvidoEm: Date | null;
@@ -77,10 +87,49 @@ export interface TicketRepository {
   ): Promise<Ticket>;
 }
 
+/** Chamado como guardado no fake, sem os resumos resolvidos. */
+type TicketArmazenado = Omit<Ticket, "solicitante" | "tecnico">;
+
 /** Fake em memória para testes (sem banco). */
 export class InMemoryTicketRepository implements TicketRepository {
-  private tickets: Ticket[] = [];
+  private tickets: TicketArmazenado[] = [];
   private historico: InMemoryHistoricoRepository | null = null;
+  private usuarios: UserRepository | null = null;
+
+  /**
+   * Liga o repositório de usuários usado para resolver os nomes de
+   * solicitante/técnico (no Prisma isso é o include das relações).
+   * O buildApp faz essa ligação; sem ela, enriquecer lança erro.
+   */
+  vincularUsuarios(usuarios: UserRepository): void {
+    this.usuarios = usuarios;
+  }
+
+  private async enriquecer(ticket: TicketArmazenado): Promise<Ticket> {
+    if (!this.usuarios) {
+      throw new Error("InMemoryTicketRepository sem usuários vinculados");
+    }
+    const solicitante = await this.usuarios.buscarPorId(ticket.solicitanteId);
+    if (!solicitante) {
+      throw new Error(`Solicitante não encontrado: ${ticket.solicitanteId}`);
+    }
+    const tecnico = ticket.tecnicoId
+      ? await this.usuarios.buscarPorId(ticket.tecnicoId)
+      : null;
+    if (ticket.tecnicoId && !tecnico) {
+      throw new Error(`Técnico não encontrado: ${ticket.tecnicoId}`);
+    }
+    const resumo = (u: typeof solicitante): UsuarioResumoTicket => ({
+      id: u.id,
+      nome: u.nome,
+      papel: u.papel,
+    });
+    return {
+      ...ticket,
+      solicitante: resumo(solicitante),
+      tecnico: tecnico ? resumo(tecnico) : null,
+    };
+  }
 
   /**
    * Liga o fake de histórico onde os eventos do PATCH serão gravados.
@@ -93,7 +142,7 @@ export class InMemoryTicketRepository implements TicketRepository {
 
   async criar(dados: NovoTicket): Promise<Ticket> {
     const agora = new Date();
-    const ticket: Ticket = {
+    const ticket: TicketArmazenado = {
       id: randomUUID(),
       status: "ABERTO",
       tecnicoId: null,
@@ -103,7 +152,7 @@ export class InMemoryTicketRepository implements TicketRepository {
       ...dados,
     };
     this.tickets.push(ticket);
-    return ticket;
+    return this.enriquecer(ticket);
   }
 
   async listar(filtro: FiltroTickets): Promise<PaginaTickets> {
@@ -127,20 +176,23 @@ export class InMemoryTicketRepository implements TicketRepository {
       .map(({ t }) => t);
     const inicio = (filtro.pagina - 1) * filtro.limite;
     return {
-      itens: filtrados.slice(inicio, inicio + filtro.limite),
+      itens: await Promise.all(
+        filtrados.slice(inicio, inicio + filtro.limite).map((t) => this.enriquecer(t)),
+      ),
       total: filtrados.length,
     };
   }
 
   async buscarPorId(id: string): Promise<Ticket | null> {
-    return this.tickets.find((t) => t.id === id) ?? null;
+    const ticket = this.tickets.find((t) => t.id === id);
+    return ticket ? this.enriquecer(ticket) : null;
   }
 
   async atualizar(id: string, dados: AtualizacaoTicket): Promise<Ticket> {
     const ticket = this.tickets.find((t) => t.id === id);
     if (!ticket) throw new Error(`Ticket não encontrado: ${id}`);
     Object.assign(ticket, dados, { atualizadoEm: new Date() });
-    return ticket;
+    return this.enriquecer(ticket);
   }
 
   async atualizarComEventos(

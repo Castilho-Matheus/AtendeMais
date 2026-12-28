@@ -23,7 +23,9 @@ const tickets: Ticket[] = [
     prioridade: "ALTA",
     status: "ABERTO",
     solicitanteId: "u2",
+    solicitante: { id: "u2", nome: "João Solicitante", papel: "SOLICITANTE" },
     tecnicoId: null,
+    tecnico: null,
     criadoEm: "2026-12-27T15:30:00.000Z",
     atualizadoEm: "2026-12-27T15:30:00.000Z",
     resolvidoEm: null,
@@ -36,7 +38,9 @@ const tickets: Ticket[] = [
     prioridade: "MEDIA",
     status: "RESOLVIDO",
     solicitanteId: "u2",
+    solicitante: { id: "u2", nome: "João Solicitante", papel: "SOLICITANTE" },
     tecnicoId: "u1",
+    tecnico: { id: "u1", nome: "Maria Técnica", papel: "TECNICO" },
     criadoEm: "2026-12-26T15:30:00.000Z",
     atualizadoEm: "2026-12-26T18:00:00.000Z",
     resolvidoEm: "2026-12-26T18:00:00.000Z",
@@ -199,6 +203,10 @@ describe("lista de chamados", () => {
 
     expect(await screen.findByText("Impressora não imprime")).toBeInTheDocument();
     expect(screen.getByText("Senha do e-mail expirada")).toBeInTheDocument();
+    // Nomes de solicitante/técnico na lista (nunca ids).
+    expect(screen.getAllByText("João Solicitante")).toHaveLength(2);
+    expect(screen.getByText("Maria Técnica")).toBeInTheDocument();
+    expect(screen.getByText("Não atribuído")).toBeInTheDocument();
     // "Aberto" aparece no select do filtro e no selo do chamado.
     expect(screen.getAllByText("Aberto")).toHaveLength(2);
     expect(screen.getByText(/27\/12\/2026/)).toBeInTheDocument();

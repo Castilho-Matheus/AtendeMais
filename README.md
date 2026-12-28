@@ -4,8 +4,8 @@ Sistema de chamados de suporte de TI para uma escola ou pequena empresa:
 abertura, acompanhamento e resolução de chamados com papéis de solicitante,
 técnico e administrador.
 
-> Status: **em construção** — sessão 4 (comentários/histórico na API e
-> início do front: login e lista de chamados).
+> Status: **em construção** — sessão 5 (front: detalhe do chamado com
+> comentários/histórico e abertura de chamado).
 
 ## Stack
 
@@ -104,17 +104,23 @@ registro sem mudança; campo enviado com o mesmo valor não gera evento.
   credenciais vindo da API é exibido; já logado, redireciona para a lista.
 - `/` — lista de chamados autenticada com filtro por status e estados de
   carregando/erro/vazio; sem sessão, volta para o login. O cabeçalho
-  mostra nome e papel do usuário e o botão Sair.
+  mostra nome e papel do usuário e o botão Sair. O título de cada chamado
+  leva ao detalhe e o botão "Novo chamado" abre a abertura.
+- `/chamados/:id` — detalhe do chamado: dados, comentários (listar e
+  comentar), histórico de alterações e, só para técnico/admin, controles
+  de status/prioridade. Chamado inexistente ou de outro solicitante
+  mostra "não encontrado", igual à API.
+- `/chamados/novo` — abertura de chamado com formulário validado
+  (espelha a API); sucesso navega para o detalhe criado.
 - A sessão é o cookie httpOnly da API, via proxy `/api` do Vite — nenhum
   token fica acessível ao JavaScript.
 - Testes com Testing Library mockando a API: `cd apps/web && npm test`.
-  Detalhe e abertura de chamado pelo front entram na próxima sessão.
 
 ## Estrutura
 
 ```
 apps/api/   API Fastify (/health + /auth/* + /tickets + comentários/histórico), Prisma, testes Vitest
-apps/web/   Front React/Vite: /login e lista de chamados autenticada (filtro por status, logout)
+apps/web/   Front React/Vite: login, lista, detalhe (comentários/histórico) e abertura de chamado
 docker-compose.yml   PostgreSQL + API + web
 ```
 
@@ -124,4 +130,5 @@ docker-compose.yml   PostgreSQL + API + web
 2. ~~Schema, migrations, seed e autenticação (JWT em cookie httpOnly, Argon2)~~
 3. ~~CRUD de chamados com testes~~
 4. ~~Comentários/histórico e início do front (login + lista)~~
-5. Detalhe/abertura de chamado no front, dashboard, CI completo e deploy público
+5. ~~Detalhe/abertura de chamado no front~~
+6. Dashboard, deploy público e README final

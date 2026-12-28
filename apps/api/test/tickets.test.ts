@@ -80,7 +80,13 @@ describe("tickets", () => {
     const { ticket } = response.json();
     expect(ticket.status).toBe("ABERTO");
     expect(ticket.solicitanteId).toBe(usuario.id);
+    expect(ticket.solicitante).toEqual({
+      id: usuario.id,
+      nome: usuario.nome,
+      papel: "SOLICITANTE",
+    });
     expect(ticket.tecnicoId).toBeNull();
+    expect(ticket.tecnico).toBeNull();
     expect(ticket.resolvidoEm).toBeNull();
   });
 
@@ -110,6 +116,12 @@ describe("tickets", () => {
     });
     expect(listaAna.json().total).toBe(1);
     expect(listaAna.json().tickets[0].titulo).toBe("Chamado da Ana");
+    expect(listaAna.json().tickets[0].solicitante).toEqual({
+      id: ana.usuario.id,
+      nome: ana.usuario.nome,
+      papel: "SOLICITANTE",
+    });
+    expect(listaAna.json().tickets[0].tecnico).toBeNull();
 
     for (const { cookie } of [tecnico, admin]) {
       const lista = await app.inject({
@@ -192,6 +204,8 @@ describe("tickets", () => {
       headers: { cookie: tecnico.cookie },
     });
     expect(doTecnico.statusCode).toBe(200);
+    expect(doTecnico.json().ticket.solicitante.nome).toBe(ana.usuario.nome);
+    expect(doTecnico.json().ticket.tecnico).toBeNull();
   });
 
   it("PATCH por solicitante devolve 403, mesmo no próprio chamado", async () => {
@@ -221,6 +235,12 @@ describe("tickets", () => {
     expect(resolvido.statusCode).toBe(200);
     expect(resolvido.json().ticket.resolvidoEm).not.toBeNull();
     expect(resolvido.json().ticket.tecnicoId).toBe(tecnico.usuario.id);
+    expect(resolvido.json().ticket.tecnico).toEqual({
+      id: tecnico.usuario.id,
+      nome: tecnico.usuario.nome,
+      papel: "TECNICO",
+    });
+    expect(resolvido.json().ticket.solicitante.nome).toBe(ana.usuario.nome);
 
     const reaberto = await app.inject({
       method: "PATCH",

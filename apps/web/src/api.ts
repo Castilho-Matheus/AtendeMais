@@ -199,3 +199,34 @@ export async function listarEventos(id: string): Promise<EventoTicket[]> {
   );
   return eventos;
 }
+
+/** Chamado resumido da lista "últimos chamados" do dashboard. */
+export interface UltimoChamado {
+  id: string;
+  titulo: string;
+  status: StatusTicket;
+  prioridade: PrioridadeTicket;
+  criadoEm: string;
+  solicitante: UsuarioResumoTicket;
+  tecnico: UsuarioResumoTicket | null;
+}
+
+/**
+ * Agregações de GET /dashboard, já na visibilidade de quem pede
+ * (solicitante só os próprios; técnico/admin todos).
+ */
+export interface Dashboard {
+  total: number;
+  porStatus: Record<StatusTicket, number>;
+  porPrioridade: Record<PrioridadeTicket, number>;
+  abertosSemTecnico: number;
+  resolvidosUltimos7Dias: number;
+  /** null quando não há nenhum chamado resolvido. */
+  tempoMedioResolucaoHoras: number | null;
+  ultimosChamados: UltimoChamado[];
+}
+
+export async function buscarDashboard(): Promise<Dashboard> {
+  const { dashboard } = await requisitar<{ dashboard: Dashboard }>("/dashboard");
+  return dashboard;
+}

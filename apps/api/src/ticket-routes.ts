@@ -158,6 +158,34 @@ export function registerTicketRoutes(
     return resumos;
   }
 
+  app.get("/dashboard", async (request, reply) => {
+    const usuario = await exigirUsuario(request, reply);
+    if (!usuario) return;
+    // Mesma visibilidade da lista: SOLICITANTE só agrega os próprios.
+    const resumo = await tickets.dashboard(
+      usuario.papel === "SOLICITANTE" ? usuario.id : undefined,
+    );
+    return reply.send({
+      dashboard: {
+        total: resumo.total,
+        porStatus: resumo.porStatus,
+        porPrioridade: resumo.porPrioridade,
+        abertosSemTecnico: resumo.abertosSemTecnico,
+        resolvidosUltimos7Dias: resumo.resolvidosUltimos7Dias,
+        tempoMedioResolucaoHoras: resumo.tempoMedioResolucaoHoras,
+        ultimosChamados: resumo.ultimosChamados.map((ticket) => ({
+          id: ticket.id,
+          titulo: ticket.titulo,
+          status: ticket.status,
+          prioridade: ticket.prioridade,
+          criadoEm: ticket.criadoEm.toISOString(),
+          solicitante: ticket.solicitante,
+          tecnico: ticket.tecnico,
+        })),
+      },
+    });
+  });
+
   app.post("/tickets", async (request, reply) => {
     const usuario = await exigirUsuario(request, reply);
     if (!usuario) return;

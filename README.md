@@ -4,8 +4,8 @@ Sistema de chamados de suporte de TI para uma escola ou pequena empresa:
 abertura, acompanhamento e resolução de chamados com papéis de solicitante,
 técnico e administrador.
 
-> Status: **em construção** — sessão 5 (front: detalhe do chamado com
-> comentários/histórico e abertura de chamado).
+> Status: **em construção** — sessão 6 (dashboard com agregações por
+> papel, na API e no front).
 
 ## Stack
 
@@ -88,6 +88,7 @@ Todas as rotas exigem login (cookie JWT); sem cookie, 401.
 | `POST /tickets/:id/comments` | Comenta no chamado (texto de 1 a 2000 caracteres); 201 |
 | `GET /tickets/:id/comments` | Comentários do chamado, em ordem cronológica, com autor |
 | `GET /tickets/:id/events` | Histórico de alterações (campo, valor antigo/novo, quem alterou), em ordem cronológica |
+| `GET /dashboard` | Agregações do dashboard (ver abaixo), na visibilidade de quem pede |
 
 Visibilidade por papel: SOLICITANTE só vê os próprios chamados — detalhe
 de chamado alheio devolve 404, sem vazar que ele existe; TECNICO e ADMIN
@@ -97,6 +98,13 @@ um usuário TECNICO ou ADMIN (ou `null` para desatribuir). Comentários e
 histórico seguem a mesma visibilidade do detalhe. O histórico é gravado
 na mesma transação da alteração: não existe mudança sem registro nem
 registro sem mudança; campo enviado com o mesmo valor não gera evento.
+
+`GET /dashboard` devolve, na mesma visibilidade (solicitante só agrega os
+próprios chamados): `total`, `porStatus` (os 4 status, zero quando vazio),
+`porPrioridade` (as 3 prioridades), `abertosSemTecnico` (não resolvidos
+ainda sem técnico), `resolvidosUltimos7Dias`, `tempoMedioResolucaoHoras`
+(média de `resolvidoEm - criadoEm` dos resolvidos; `null` sem resolvidos)
+e `ultimosChamados` (5 mais recentes, com nomes de solicitante/técnico).
 
 ## Front (web)
 
@@ -112,6 +120,11 @@ registro sem mudança; campo enviado com o mesmo valor não gera evento.
   mostra "não encontrado", igual à API.
 - `/chamados/novo` — abertura de chamado com formulário validado
   (espelha a API); sucesso navega para o detalhe criado.
+- `/dashboard` — cards de total, sem técnico, resolvidos nos últimos 7
+  dias e tempo médio de resolução (formatado; "—" sem resolvidos),
+  distribuição por status/prioridade com barras em CSS e últimos
+  chamados linkando ao detalhe. A navegação Chamados | Dashboard fica
+  no cabeçalho; a rota inicial após o login continua sendo a lista.
 - A sessão é o cookie httpOnly da API, via proxy `/api` do Vite — nenhum
   token fica acessível ao JavaScript.
 - Testes com Testing Library mockando a API: `cd apps/web && npm test`.
@@ -119,8 +132,8 @@ registro sem mudança; campo enviado com o mesmo valor não gera evento.
 ## Estrutura
 
 ```
-apps/api/   API Fastify (/health + /auth/* + /tickets + comentários/histórico), Prisma, testes Vitest
-apps/web/   Front React/Vite: login, lista, detalhe (comentários/histórico) e abertura de chamado
+apps/api/   API Fastify (/health + /auth/* + /tickets + comentários/histórico + /dashboard), Prisma, testes Vitest
+apps/web/   Front React/Vite: login, lista, detalhe (comentários/histórico), abertura de chamado e dashboard
 docker-compose.yml   PostgreSQL + API + web
 ```
 
@@ -131,4 +144,5 @@ docker-compose.yml   PostgreSQL + API + web
 3. ~~CRUD de chamados com testes~~
 4. ~~Comentários/histórico e início do front (login + lista)~~
 5. ~~Detalhe/abertura de chamado no front~~
-6. Dashboard, deploy público e README final
+6. ~~Dashboard (agregações na API + página no front)~~
+7. Deploy público e README final

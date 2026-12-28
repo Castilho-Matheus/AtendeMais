@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   atualizarTicket,
+  buscarDashboard,
   buscarMe,
   buscarTicket,
   comentar,
@@ -24,6 +25,13 @@ export function useMe() {
     // 401 (sem sessão) não é erro transitório: não repetir.
     retry: false,
     staleTime: 5 * 60 * 1000,
+  });
+}
+
+export function useDashboard() {
+  return useQuery({
+    queryKey: ["dashboard"],
+    queryFn: buscarDashboard,
   });
 }
 
@@ -99,6 +107,7 @@ export function useAtualizarTicket(id: string) {
       queryClient.setQueryData(["ticket", id], ticket);
       void queryClient.invalidateQueries({ queryKey: ["ticket", id, "eventos"] });
       void queryClient.invalidateQueries({ queryKey: ["tickets"] });
+      void queryClient.invalidateQueries({ queryKey: ["dashboard"] });
     },
   });
 }
@@ -109,6 +118,7 @@ export function useCriarTicket() {
     mutationFn: (dados: NovoTicket) => criarTicket(dados),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["tickets"] });
+      void queryClient.invalidateQueries({ queryKey: ["dashboard"] });
     },
   });
 }

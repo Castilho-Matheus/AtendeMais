@@ -1,7 +1,15 @@
 import type { ReactNode } from "react";
-import { Navigate, Outlet, Route, Routes, useNavigate } from "react-router-dom";
+import {
+  Navigate,
+  NavLink,
+  Outlet,
+  Route,
+  Routes,
+  useNavigate,
+} from "react-router-dom";
 import type { Usuario } from "./api";
 import { Chamados } from "./pages/Chamados";
+import { Dashboard } from "./pages/Dashboard";
 import { DetalheChamado } from "./pages/DetalheChamado";
 import { NovoChamado } from "./pages/NovoChamado";
 import { Login } from "./pages/Login";
@@ -28,6 +36,12 @@ function Layout({ usuario }: { usuario: Usuario }) {
     <div className="layout">
       <header className="topo">
         <span className="marca">Atende+</span>
+        <nav className="navegacao" aria-label="Principal">
+          <NavLink to="/" end>
+            Chamados
+          </NavLink>
+          <NavLink to="/dashboard">Dashboard</NavLink>
+        </nav>
         <div className="usuario-topo">
           <span>
             {usuario.nome} · {ROTULOS_PAPEL[usuario.papel]}
@@ -69,6 +83,7 @@ export function App() {
       <Route path="/login" element={<Login />} />
       <Route element={<RotaProtegida />}>
         <Route index element={<Chamados />} />
+        <Route path="dashboard" element={<Dashboard />} />
         <Route path="chamados/novo" element={<NovoChamado />} />
         <Route path="chamados/:id" element={<DetalheChamado />} />
       </Route>

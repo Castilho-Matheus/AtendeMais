@@ -67,6 +67,53 @@ export interface AtualizacaoTicket {
 }
 
 /**
+ * Agregações do dashboard, sempre dentro da visibilidade de quem pede
+ * (SOLICITANTE só os próprios; TECNICO/ADMIN todos).
+ */
+export interface ResumoDashboard {
+  total: number;
+  /** Os 4 status sempre presentes (zero quando não há chamados). */
+  porStatus: Record<StatusTicket, number>;
+  /** As 3 prioridades sempre presentes (zero quando não há chamados). */
+  porPrioridade: Record<Prioridade, number>;
+  /** Não resolvidos ainda sem técnico atribuído (fila esperando dono). */
+  abertosSemTecnico: number;
+  /** Resolvidos com resolvidoEm nos últimos 7 dias. */
+  resolvidosUltimos7Dias: number;
+  /**
+   * Média de (resolvidoEm - criadoEm) em horas, só dos resolvidos;
+   * null quando não há nenhum resolvido.
+   */
+  tempoMedioResolucaoHoras: number | null;
+  /** 5 chamados visíveis mais recentes, com nomes resolvidos. */
+  ultimosChamados: Ticket[];
+}
+
+export const STATUS_TICKET: StatusTicket[] = [
+  "ABERTO",
+  "EM_ATENDIMENTO",
+  "AGUARDANDO",
+  "RESOLVIDO",
+];
+
+export const PRIORIDADES: Prioridade[] = ["BAIXA", "MEDIA", "ALTA"];
+
+/** Janela de "resolvidos recentes" do dashboard. */
+export const JANELA_RESOLVIDOS_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** Média de resolução em horas (2 casas), ou null sem resolvidos. */
+export function tempoMedioResolucaoHoras(
+  resolvidos: { criadoEm: Date; resolvidoEm: Date | null }[],
+): number | null {
+  const duracoes = resolvidos
+    .filter((t) => t.resolvidoEm !== null)
+    .map((t) => (t.resolvidoEm!.getTime() - t.criadoEm.getTime()) / 3_600_000);
+  if (duracoes.length === 0) return null;
+  const media = duracoes.reduce((soma, d) => soma + d, 0) / duracoes.length;
+  return Math.round(media * 100) / 100;
+}
+
+/**
  * Interface do repositório de chamados. As rotas dependem só dela:
  * em produção entra a implementação Prisma, nos testes um fake em memória.
  */
@@ -85,6 +132,12 @@ export interface TicketRepository {
     dados: AtualizacaoTicket,
     eventos: NovoEventoTicket[],
   ): Promise<Ticket>;
+  /**
+   * Agregações do dashboard. `solicitanteId` definido restringe aos
+   * chamados desse solicitante (visibilidade do SOLICITANTE); `agora`
+   * é injetável para a janela de 7 dias ser testável.
+   */
+  dashboard(solicitanteId?: string, agora?: Date): Promise<ResumoDashboard>;
 }
 
 /** Chamado como guardado no fake, sem os resumos resolvidos. */
@@ -203,5 +256,60 @@ export class InMemoryTicketRepository implements TicketRepository {
     const ticket = await this.atualizar(id, dados);
     this.historico?.registrarEventos(eventos);
     return ticket;
+  }
+
+  /**
+   * Semeia um chamado com datas/status controlados, só para testes
+   * (ex.: dashboard precisa de resolvidos antigos). Não existe no
+   * repositório Prisma — lá quem semeia é o seed.
+   */
+  inserir(ticket: TicketArmazenado): void {
+    this.tickets.push(ticket);
+  }
+
+  async dashboard(
+    solicitanteId?: string,
+    agora: Date = new Date(),
+  ): Promise<ResumoDashboard> {
+    const visiveis = this.tickets.filter(
+      (t) => !solicitanteId || t.solicitanteId === solicitanteId,
+    );
+    const porStatus = Object.fromEntries(
+      STATUS_TICKET.map((status) => [
+        status,
+        visiveis.filter((t) => t.status === status).length,
+      ]),
+    ) as Record<StatusTicket, number>;
+    const porPrioridade = Object.fromEntries(
+      PRIORIDADES.map((prioridade) => [
+        prioridade,
+        visiveis.filter((t) => t.prioridade === prioridade).length,
+      ]),
+    ) as Record<Prioridade, number>;
+    const resolvidos = visiveis.filter(
+      (t) => t.status === "RESOLVIDO" && t.resolvidoEm !== null,
+    );
+    const limite7Dias = agora.getTime() - JANELA_RESOLVIDOS_MS;
+    const ultimos = [...visiveis]
+      .map((t, indice) => ({ t, indice }))
+      .sort(
+        (a, b) =>
+          b.t.criadoEm.getTime() - a.t.criadoEm.getTime() || b.indice - a.indice,
+      )
+      .slice(0, 5)
+      .map(({ t }) => t);
+    return {
+      total: visiveis.length,
+      porStatus,
+      porPrioridade,
+      abertosSemTecnico: visiveis.filter(
+        (t) => t.status !== "RESOLVIDO" && t.tecnicoId === null,
+      ).length,
+      resolvidosUltimos7Dias: resolvidos.filter(
+        (t) => t.resolvidoEm!.getTime() >= limite7Dias,
+      ).length,
+      tempoMedioResolucaoHoras: tempoMedioResolucaoHoras(resolvidos),
+      ultimosChamados: await Promise.all(ultimos.map((t) => this.enriquecer(t))),
+    };
   }
 }

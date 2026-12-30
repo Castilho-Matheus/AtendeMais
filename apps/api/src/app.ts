@@ -5,6 +5,8 @@ import {
   InMemoryHistoricoRepository,
   type HistoricoRepository,
 } from "./comentarios.js";
+import { JWT_SECRET_DEV } from "./env.js";
+import { registerStatic } from "./estatico.js";
 import { registerTicketRoutes } from "./ticket-routes.js";
 import { InMemoryTicketRepository, type TicketRepository } from "./tickets.js";
 import { InMemoryUserRepository, type UserRepository } from "./users.js";
@@ -19,18 +21,30 @@ export interface BuildAppOptions {
   tickets?: TicketRepository;
   historico?: HistoricoRepository;
   jwtSecret?: string;
+  /**
+   * Build do front para servir na mesma origem (deploy de um serviço
+   * só). Sem isso, a API responde apenas JSON.
+   */
+  webDist?: string;
 }
 
-/**
- * Segredo usado SOMENTE quando JWT_SECRET não está definido, para
- * desenvolvimento local e testes. Em produção, defina JWT_SECRET no
- * ambiente — sem ele, qualquer pessoa poderia forjar tokens.
- */
-export const JWT_SECRET_DEV = "segredo-apenas-para-dev-e-testes-nao-usar-em-producao";
+export { JWT_SECRET_DEV };
 
 export function buildApp(options: BuildAppOptions = {}) {
-  const app = Fastify({ logger: true });
+  const app = Fastify({
+    logger: true,
+    // O front sempre chama /api/* (em dev, o proxy do Vite tira o
+    // prefixo; no deploy de um serviço só, quem tira é este rewrite).
+    // Assim /dashboard continua sendo a página do front e
+    // /api/dashboard a agregação da API, sem colisão.
+    rewriteUrl: (req) => {
+      const url = req.url ?? "/";
+      if (url === "/api") return "/";
+      return url.startsWith("/api/") ? url.slice("/api".length) : url;
+    },
+  });
 
+  // Healthcheck da plataforma (Render): barato, sem tocar no banco.
   app.get("/health", async () => {
     return healthResponse.parse({ status: "ok", service: "atende-mais-api" });
   });
@@ -52,6 +66,10 @@ export function buildApp(options: BuildAppOptions = {}) {
   const jwtSecret = options.jwtSecret ?? process.env.JWT_SECRET ?? JWT_SECRET_DEV;
   registerAuthRoutes(app, { users, jwtSecret });
   registerTicketRoutes(app, { tickets, historico, users, jwtSecret });
+
+  if (options.webDist) {
+    registerStatic(app, options.webDist);
+  }
 
   return app;
 }

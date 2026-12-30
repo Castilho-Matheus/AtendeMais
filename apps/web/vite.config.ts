@@ -15,6 +15,9 @@ export default defineConfig({
   },
   preview: {
     host: true,
+    // Sem isso o Vite bloqueia o domínio da plataforma (ex.: *.onrender.com)
+    // quando o front roda separado via apps/web/Dockerfile.
+    allowedHosts: true,
     port: 5173,
     proxy: {
       "/api": {

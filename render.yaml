@@ -1,0 +1,26 @@
+# Blueprint do Render: um serviço web só (Dockerfile da raiz, API
+# servindo o front). Nenhum segredo neste arquivo:
+# - DATABASE_URL é sync:false — você cola a connection string do banco
+#   (Neon recomendado, sem expiração; ou Postgres do próprio Render,
+#   cujo free expira em 30 dias) na criação do Blueprint.
+# - JWT_SECRET é generateValue — o Render gera um segredo aleatório.
+# A API escuta na PORT injetada pelo Render e o healthcheck é /health.
+services:
+  - type: web
+    name: atende-mais
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # Seed de demonstração na subida (idempotente): usuários demo e
+      # chamados de exemplo sempre presentes na demo pública.
+      - key: SEED_DEMO
+        value: "true"
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true

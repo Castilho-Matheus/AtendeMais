@@ -1,3 +1,7 @@
+# Desenvolvimento local: PostgreSQL + a imagem única da raiz (API
+# servindo o front), a mesma do deploy público — o job docker do CI
+# valida exatamente o que sobe em produção.
+# Uso: docker compose up --build  →  http://localhost:3333
 services:
   db:
     image: postgres:16
@@ -14,12 +18,16 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
-  api:
-    build: ./apps/api
+  app:
+    build: .
     environment:
-      API_PORT: "3333"
-      # Sem JWT_SECRET no ambiente, vale o padrão de desenvolvimento
-      # abaixo — troque em produção.
+      # Local roda em development de propósito: cookie sem Secure em
+      # http://localhost e JWT_SECRET de desenvolvimento permitido.
+      # A imagem em si nasce production; a plataforma mantém assim.
+      NODE_ENV: development
+      # Usuários/chamados de demonstração já na subida (idempotente).
+      # Desligue com SEED_DEMO=false docker compose up.
+      SEED_DEMO: ${SEED_DEMO:-true}
       JWT_SECRET: ${JWT_SECRET:-segredo-dev-compose-troque-em-producao}
       DATABASE_URL: postgresql://${POSTGRES_USER:-atende}:${POSTGRES_PASSWORD:-atende}@db:5432/${POSTGRES_DB:-atende_mais}
     ports:
@@ -27,13 +35,5 @@ services:
     depends_on:
       db:
         condition: service_healthy
-  web:
-    build: ./apps/web
-    environment:
-      API_URL: http://api:3333
-    ports:
-      - "5173:5173"
-    depends_on:
-      - api
 volumes:
   db-data:

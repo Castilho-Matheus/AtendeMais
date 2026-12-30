@@ -13,16 +13,11 @@ de 1 minuto para acordar. Entre com um dos
 
 ## Screenshots
 
-<!-- TODO(deploy): capturar da demo pública (ou do compose local) e
-     salvar em docs/screenshots/: login.png, lista.png, detalhe.png,
-     dashboard.png. Depois descomentar as linhas abaixo. -->
-<!--
 | Login | Lista de chamados |
 |---|---|
-| ![Tela de login](docs/screenshots/login.png) | ![Lista de chamados](docs/screenshots/lista.png) |
+| ![Tela de login](docs/screenshots/Login.png) | ![Lista de chamados](docs/screenshots/Chamados.png) |
 | Detalhe do chamado | Dashboard |
-| ![Detalhe do chamado](docs/screenshots/detalhe.png) | ![Dashboard](docs/screenshots/dashboard.png) |
--->
+| ![Detalhe do chamado](docs/screenshots/Chamados2.png) | ![Dashboard](docs/screenshots/Dashboard.png) |
 
 ## Stack
 

@@ -5,10 +5,9 @@ abertura, acompanhamento e resolução de chamados com papéis de
 solicitante, técnico e administrador, comentários, histórico de
 alterações e dashboard de acompanhamento.
 
-<!-- TODO(deploy): trocar o placeholder abaixo pela URL pública assim
-     que a demo estiver no ar e verificada. -->
-**Demo pública:** _em breve_ — a demo roda em plano gratuito, que dorme
-após ~15 minutos sem acesso; a primeira visita depois disso leva cerca
+**Demo pública:** https://atende-mais-nht6.onrender.com — a demo roda
+em plano gratuito, que dorme após ~15 minutos sem acesso; a primeira
+visita depois disso leva cerca
 de 1 minuto para acordar. Entre com um dos
 [usuários de demonstração](#usuários-de-demonstração-seed) abaixo.
 

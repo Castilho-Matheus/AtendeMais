@@ -227,34 +227,3 @@ cookie `Secure` em produção e o serviço estático/SPA do deploy de um
 serviço só. O CI (GitHub Actions) roda typecheck, testes e build de
 api e web, mais `docker compose up` com checagem de `/health` — a
 imagem validada é a mesma do deploy.
-
-## Limitações conhecidas
-
-- **Plano gratuito dorme:** a demo pública hiberna após ~15 minutos
-  sem acesso e leva ~1 minuto para acordar na visita seguinte. É o
-  custo de uma demo sem custo; o aviso está no topo deste README.
-- **Sem paginação na interface:** a API pagina (`pagina`/`limite`),
-  mas a lista do front pede os 50 primeiros chamados. Para o volume
-  de uma escola/pequena empresa atende; paginar a UI é o próximo
-  passo natural.
-- **Categoria é texto livre** no chamado (não um enum): flexível para
-  cada escola/empresa, ao custo de não padronizar relatórios por
-  categoria. Virar enum depois é uma migration simples.
-- **Sem recuperação de senha nem administração de usuários** pela
-  interface: papéis TECNICO/ADMIN só via seed/banco. Cadastro público
-  sempre entra como SOLICITANTE.
-- **Dados da demo são públicos e resetáveis:** qualquer pessoa pode
-  entrar com os usuários demo e o seed restaura os exemplos a cada
-  subida. Não coloque dados reais na demo.
-
-## Roadmap
-
-1. ~~Esqueleto do monorepo~~
-2. ~~Schema, migrations, seed e autenticação (JWT em cookie httpOnly, Argon2)~~
-3. ~~CRUD de chamados com testes~~
-4. ~~Comentários/histórico e início do front (login + lista)~~
-5. ~~Detalhe/abertura de chamado no front~~
-6. ~~Dashboard (agregações na API + página no front)~~
-7. ~~Deploy público preparado (um serviço só, blueprint) e README final~~
-8. Publicar a demo, linkar aqui e capturar as screenshots
-9. Paginação na lista, administração de usuários, recuperação de senha
